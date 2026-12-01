@@ -80,12 +80,39 @@ def main() -> None:
     kept = [row for row in decisions if row["keep"]]
     dropped = [row for row in decisions if not row["keep"]]
 
+    def description_words(video_id: str) -> set[str]:
+        text = extract.public_description(descriptions.get(video_id, "")).lower().replace("ё", "е")
+        return set(re.findall(r"[a-zа-я0-9]{4,}", text))
+
+    def same_upload(left: dict, right: dict) -> bool:
+        """True when two kept videos are the same upload, not two topics that share a title."""
+        left_words = description_words(left["id"])
+        right_words = description_words(right["id"])
+        if len(left_words) < 30 or len(right_words) < 30:
+            return extract.norm_title(left["title"]) == extract.norm_title(right["title"])
+        overlap = len(left_words & right_words) / min(len(left_words), len(right_words))
+        return overlap >= 0.9
+
     best: dict[str, dict] = {}
+    duplicate_drops: list[dict] = []
     for row in kept:
         key = extract.norm_title(row["title"])
         prev = best.get(key)
-        if prev is None or richness(row) > richness(prev):
+        if prev is not None and not same_upload(prev, row):
+            key = f"{key} {row['id']}"
+            prev = None
+        if prev is None:
             best[key] = row
+            continue
+        if richness(row) > richness(prev):
+            duplicate_drops.append(
+                {"dropped": prev["id"], "kept": row["id"], "reason": "same-title"}
+            )
+            best[key] = row
+        else:
+            duplicate_drops.append(
+                {"dropped": row["id"], "kept": prev["id"], "reason": "same-title"}
+            )
 
     cards = []
     for row in best.values():
@@ -112,6 +139,35 @@ def main() -> None:
 
     save_cache()
     cards.sort(key=lambda card: (card["publishedAt"], card["titleRu"]), reverse=True)
+
+    def description_key(text: str) -> str:
+        folded = text.lower().replace("ё", "е")
+        return re.sub(r"\s+", " ", folded).strip()
+
+    unique_cards = []
+    seen_ids: set[str] = set()
+    seen_descriptions: dict[str, str] = {}
+    for card in cards:
+        if card["id"] in seen_ids:
+            duplicate_drops.append(
+                {"dropped": card["id"], "kept": card["id"], "reason": "same-id"}
+            )
+            continue
+        seen_ids.add(card["id"])
+        key = description_key(card["description"])
+        if len(key) >= 180 and key in seen_descriptions:
+            duplicate_drops.append(
+                {
+                    "dropped": card["id"],
+                    "kept": seen_descriptions[key],
+                    "reason": "same-description",
+                }
+            )
+            continue
+        if len(key) >= 180:
+            seen_descriptions[key] = card["id"]
+        unique_cards.append(card)
+    cards = unique_cards
     used = {cid for card in cards for cid in card["conditions"]}
     conditions = [
         {
@@ -175,6 +231,8 @@ def main() -> None:
         "conditions": len(conditions),
         "cardsWithUkrainianLetters": len(ukrainian),
         "titlesStillMostlyLatin": len(latin_titles),
+        "duplicatesRemoved": len(duplicate_drops),
+        "duplicates": duplicate_drops,
     }
     REPORT.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(report, ensure_ascii=False, indent=2))

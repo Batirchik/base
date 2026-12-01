@@ -63,8 +63,7 @@ def main() -> None:
     targets = destination_map(reader)
     writer = PdfWriter()
     writer.append(reader)
-    # Chrome also bookmarks every heading, including card titles. Drop that
-    # outline and write only body-part and condition names.
+    # Chrome outlines headings on its own. Replace that with part → condition → video.
     if "/Outlines" in writer._root_object:
         del writer._root_object["/Outlines"]
     added = 0
@@ -82,11 +81,16 @@ def main() -> None:
             title=part["nameRu"], page_number=target[0], fit=target[1]
         )
         added += 1
-        groups: set[str] = set()
+        groups: dict[str, list] = {}
+        loose = []
         for card in in_part:
-            for condition_id in card["conditions"]:
-                if part["id"] in allow.get(condition_id, ()):
-                    groups.add(condition_id)
+            related = [
+                cid for cid in card["conditions"] if part["id"] in allow.get(cid, ())
+            ]
+            if not related:
+                loose.append(card)
+            for condition_id in related:
+                groups.setdefault(condition_id, []).append(card)
         ordered = sorted(groups, key=lambda cid: condition_name.get(cid, cid))
         for condition_id in ordered:
             anchor = f"{part_id}--{condition_id}"
@@ -94,11 +98,37 @@ def main() -> None:
             if child is None:
                 missing.append(anchor)
                 continue
-            writer.add_outline_item(
+            condition_item = writer.add_outline_item(
                 title=condition_name.get(condition_id, condition_id),
                 page_number=child[0],
                 parent=parent,
                 fit=child[1],
+            )
+            added += 1
+            for card in groups[condition_id]:
+                card_anchor = f"{anchor}--{card['id']}"
+                card_target = targets.get(card_anchor)
+                if card_target is None:
+                    missing.append(card_anchor)
+                    continue
+                writer.add_outline_item(
+                    title=card["titleRu"],
+                    page_number=card_target[0],
+                    parent=condition_item,
+                    fit=card_target[1],
+                )
+                added += 1
+        for card in loose:
+            card_anchor = f"{part_id}--card--{card['id']}"
+            card_target = targets.get(card_anchor)
+            if card_target is None:
+                missing.append(card_anchor)
+                continue
+            writer.add_outline_item(
+                title=card["titleRu"],
+                page_number=card_target[0],
+                parent=parent,
+                fit=card_target[1],
             )
             added += 1
 

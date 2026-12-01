@@ -24,6 +24,7 @@ BEFORE = (
 EXACT = {
     "Throw a clove in your coffee and this is what happens": "Бросьте гвоздику в кофе и посмотрите, что произойдёт",
     "GERD and Gastritis: A Remedy That Restores the Mucous Membrane": "ГЭРБ и гастрит: средство, которое восстанавливает слизистую оболочку",
+    "How to Get Rid of Bloating FOREVER?": "Как избавиться от вздутия навсегда?",
 }
 
 AFTER = (

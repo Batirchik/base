@@ -622,6 +622,6 @@ def analyze(video: dict) -> dict:
 
 def norm_title(title: str) -> str:
     text = title.lower().replace("ё", "е")
-    text = re.sub(r"\(русская озвучка\)", " ", text)
+    text = re.sub(r"\([^)]*(?:озвучк|субтитр|дубляж)[^)]*\)", " ", text)
     text = re.sub(r"[^a-zа-я0-9]+", " ", text)
     return " ".join(text.split())

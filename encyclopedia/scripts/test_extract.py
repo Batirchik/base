@@ -202,6 +202,11 @@ The Health & Wellness, Dr. Berg Nutritionals и Официальное пред�
     assert "ССЫЛКИ" not in parasite
     assert "последние 5 кг" not in parasite
 
+    voice = "5 лайфхаков для крепкого сна (русская озвучка)"
+    captions = "5 лайфхаков для крепкого сна (русские субтитры)"
+    assert extract.norm_title(voice) == extract.norm_title(captions)
+    assert extract.norm_title(voice) != extract.norm_title("Другое видео про сон")
+
     print("extract tests ok")
 
 

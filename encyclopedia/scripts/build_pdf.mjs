@@ -38,12 +38,12 @@ function descriptionHtml(text) {
     .join("");
 }
 
-function cardHtml(card) {
+function cardHtml(card, anchor) {
   const foods = card.foods.map((item) => `<li>${esc(item)}</li>`).join("");
   const supplements = card.supplements.map((item) => `<li>${esc(item)}</li>`).join("");
   const steps = card.steps.map((item) => `<li>${esc(item)}</li>`).join("");
   const states = card.conditions.map((id) => conditionName.get(id) ?? id).join(", ");
-  return `<article class="card">
+  return `<article class="card" id="${anchor}">
     <p class="kind">${kindLabel[card.kind]}</p>
     <p class="card-title">${esc(card.titleRu)}</p>
     <div class="description">${descriptionHtml(card.description)}</div>
@@ -76,22 +76,34 @@ for (const part of parts) {
     (conditionName.get(a[0]) ?? a[0]).localeCompare(conditionName.get(b[0]) ?? b[0], "ru"),
   );
   const partId = `part-${part.id}`;
+  const videoLink = (anchor, card) =>
+    `<li><a href="#${anchor}">${esc(card.titleRu)}</a></li>`;
   const conditionItems = ordered
-    .map(([id]) => {
+    .map(([id, group]) => {
       const anchor = `${partId}--${id}`;
-      return `<li><a href="#${anchor}">${esc(conditionName.get(id) ?? id)}</a></li>`;
+      const videos = group
+        .map((card) => videoLink(`${anchor}--${card.id}`, card))
+        .join("");
+      return `<li><a href="#${anchor}">${esc(conditionName.get(id) ?? id)}</a><ul>${videos}</ul></li>`;
     })
     .join("");
+  const looseItems = loose
+    .map((card) => videoLink(`${partId}--card--${card.id}`, card))
+    .join("");
   toc.push(
-    `<li class="toc-part"><a href="#${partId}">${esc(part.nameRu)}</a><ul>${conditionItems}</ul></li>`,
+    `<li class="toc-part"><a href="#${partId}">${esc(part.nameRu)}</a><ul>${conditionItems}${looseItems}</ul></li>`,
   );
   const blocks = ordered
     .map(
       ([id, group]) =>
-        `<h2 id="${partId}--${id}">${esc(conditionName.get(id) ?? id)}</h2>${group.map(cardHtml).join("")}`,
+        `<h2 id="${partId}--${id}">${esc(conditionName.get(id) ?? id)}</h2>${group
+          .map((card) => cardHtml(card, `${partId}--${id}--${card.id}`))
+          .join("")}`,
     )
     .join("");
-  const rest = loose.map(cardHtml).join("");
+  const rest = loose
+    .map((card) => cardHtml(card, `${partId}--card--${card.id}`))
+    .join("");
   chapters.push(
     `<section><h1 class="part" id="${partId}">${esc(part.nameRu)}</h1>${blocks}${rest}</section>`,
   );
@@ -115,7 +127,7 @@ const html = `<!doctype html>
     a { color: #1d4a38; }
     .note { background: #f6f0e4; padding: 12px 14px; }
     .toc { margin: 1em 0 2em; padding: 0; }
-    .toc-part { break-inside: avoid; margin: 0.45em 0 0.7em; }
+    .toc-part { margin: 0.45em 0 0.7em; }
     .toc ul { margin: 0.15em 0 0.2em 1.2em; padding: 0; }
     .toc li { margin: 0.08em 0; }
   </style>
@@ -124,7 +136,7 @@ const html = `<!doctype html>
   <main>
     <h1>Энциклопедия рецептов доктора Берга</h1>
     <p class="note">${esc(disclaimer)}</p>
-    <p>Карточки сгруппированы по части тела, затем по состоянию. Пункты оглавления открывают раздел внутри файла. Ссылка на видео открывает ролик на YouTube.</p>
+    <p>Карточки сгруппированы по части тела, затем по состоянию. Пункт оглавления открывает часть тела, состояние или конкретное видео. Ссылка на видео открывает ролик на YouTube.</p>
     <h2>Оглавление</h2>
     <ul class="toc">
       ${toc.join("\n")}
@@ -143,7 +155,7 @@ try {
   execFileSync(
     "timeout",
     [
-      "240",
+      "300",
       "google-chrome",
       "--headless=new",
       "--disable-gpu",
