@@ -155,7 +155,7 @@ try {
   execFileSync(
     "timeout",
     [
-      "300",
+      "420",
       "google-chrome",
       "--headless=new",
       "--disable-gpu",

@@ -25,6 +25,8 @@ EXACT = {
     "Throw a clove in your coffee and this is what happens": "Бросьте гвоздику в кофе и посмотрите, что произойдёт",
     "GERD and Gastritis: A Remedy That Restores the Mucous Membrane": "ГЭРБ и гастрит: средство, которое восстанавливает слизистую оболочку",
     "How to Get Rid of Bloating FOREVER?": "Как избавиться от вздутия навсегда?",
+    "Amazing Results: Apple Cider Vinegar 2 Weeks Later": "Яблочный уксус: результат через 2 недели",
+    "Why Eggs Are the Ultimate Brain Superfood: The Whole Truth": "Почему яйца — лучшая еда для мозга",
 }
 
 AFTER = (
@@ -34,6 +36,7 @@ AFTER = (
     ("Весы весов не говорят правду", "Весы врут"),
     ("слизистой мембраны", "слизистой оболочки"),
     ("слизистую мембрану", "слизистую оболочку"),
+    ("Оригинальное название:", ""),
 )
 
 KEEP_CAPS = {"СИБР", "СПКЯ", "ГЭРБ", "ЖКТ", "ТТГ", "СРК", "ДГЭА", "АЛТ", "АСТ"}

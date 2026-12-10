@@ -62,9 +62,10 @@ COOK_RE = re.compile(
 )
 ACTION_RE = re.compile(
     r"\b(нужно|надо|следует|рекоменд\w+|принимайте|принять|пейте|ешьте|"
-    r"избегайте|исключите|сократите|увеличьте|добавьте|уберите|"
+    r"избегайте|исключите|сократите|увеличьте|добавьте|уберите|убрать|"
     r"не ешьте|не пейте|не принимайте|замените|выберите|голодайте|"
-    r"выходите|сократите|пейте|take|avoid|eat)\b",
+    r"выходите|используйт\w+|применя\w+|показан\w+|полез\w+|помог\w+|"
+    r"стоит\b|take|avoid|eat)\b",
     re.I,
 )
 DAY_RE = re.compile(r"^\s*день\s+\d+\b", re.I)
@@ -112,6 +113,17 @@ SUPPLEMENT_RES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"глицин\b", re.I), "глицин"),
     (re.compile(r"инозитол", re.I), "инозитол"),
     (re.compile(r"коэнзим|q10", re.I), "коэнзим Q10"),
+    (re.compile(r"коллинсон", re.I), "корень коллинсонии"),
+    (re.compile(r"желчн\w+\s+сол", re.I), "желчные соли"),
+    (re.compile(r"пищев\w+\s+дрожж", re.I), "пищевые дрожжи"),
+    (re.compile(r"расторопш|молочн\w+\s+чертополох", re.I), "расторопша"),
+    (re.compile(r"\bтудк|\btudca\b", re.I), "TUDCA"),
+    (re.compile(r"бетаин", re.I), "бетаин"),
+    (re.compile(r"кверцетин", re.I), "кверцетин"),
+    (re.compile(r"хлорофилл", re.I), "хлорофилл"),
+    (re.compile(r"масло\s+чайного\s+дерева", re.I), "масло чайного дерева"),
+    (re.compile(r"масло\s+орегано|орегано", re.I), "масло орегано"),
+    (re.compile(r"эвкалипт", re.I), "эвкалипт"),
 ]
 
 FOOD_RES: list[tuple[re.Pattern[str], str]] = [
@@ -157,6 +169,9 @@ FOOD_RES: list[tuple[re.Pattern[str], str]] = [
     (re.compile(r"имбир", re.I), "имбирь"),
     (re.compile(r"куркум", re.I), "куркума"),
     (re.compile(r"чеснок", re.I), "чеснок"),
+    (re.compile(r"\bмёд\b|\bмед\b|\bмеда\b|\bмедом\b", re.I), "мед"),
+    (re.compile(r"кайенск", re.I), "кайенский перец"),
+    (re.compile(r"молочн\w+\s+продукт", re.I), "молочные продукты"),
     (re.compile(r"\bлук\b|\bлука\b", re.I), "лук"),
     (re.compile(r"лимон", re.I), "лимон"),
     (re.compile(r"ягод", re.I), "ягоды"),
@@ -433,8 +448,17 @@ def find_names(text: str, table: list[tuple[re.Pattern[str], str]]) -> list[str]
     return found
 
 
+ROOT_RE = re.compile(r"корен(?:ь|я|ем|ев|ями)\s+([а-яё]{5,})", re.I)
+
+
 def supplements_in(text: str) -> list[str]:
     found = find_names(text, SUPPLEMENT_RES)
+    for match in ROOT_RE.finditer(text):
+        name = f"корень {match.group(1).lower()}"
+        if "коллинсон" in name:
+            name = "корень коллинсонии"
+        if name not in found:
+            found.append(name)
     drop: set[str] = set()
     for generic, specifics in SPECIFIC_OF.items():
         if generic in found and specifics & set(found):
@@ -487,20 +511,22 @@ def condition_fits_part(condition_id: str, part_id: str) -> bool:
 
 
 def conditions_for(title: str, text: str) -> list[str]:
-    hits: list[str] = []
     title_hits: list[str] = []
+    scored: list[tuple[int, str]] = []
     for cid, _name, rx, _part in CONDITIONS:
         in_title = rx.search(title) is not None
-        in_text = rx.search(text) is not None
         if cid in TITLE_ONLY_CONDITIONS:
             if in_title:
                 title_hits.append(cid)
             continue
         if in_title:
             title_hits.append(cid)
-        elif in_text:
-            hits.append(cid)
-    return dedupe(title_hits + hits)[:4]
+            continue
+        count = len(rx.findall(text))
+        if count:
+            scored.append((count, cid))
+    scored.sort(key=lambda pair: -pair[0])
+    return dedupe(title_hits + [cid for _count, cid in scored])[:4]
 
 
 def actionable(text: str) -> list[str]:
@@ -564,6 +590,16 @@ def analyze(video: dict) -> dict:
     for sentence in actions:
         if foods_in(sentence) or supplements_in(sentence) or QTY_RE.search(sentence):
             concrete_actions.append(sentence)
+    # Short checklist lines name the remedy without a command verb.
+    for line in prose.splitlines():
+        raw = line.strip()
+        item = raw.strip(" \t-–—•✅✔️")
+        if not re.match(r"^(?:✅|✔️|•|–|-|\d+[.)])\s+\S", raw):
+            continue
+        if len(item) < 12 or len(item) > 180 or is_question(item) or META_RE.search(item):
+            continue
+        if (foods_in(item) or supplements_in(item)) and item not in concrete_actions:
+            concrete_actions.append(item)
     recommendation = len(concrete_actions) >= 1 and (named_foods or supps or bits)
 
     if recipe:

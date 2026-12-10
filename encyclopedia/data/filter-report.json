@@ -1,24 +1,39 @@
 {
   "channel": "https://www.youtube.com/@DrEricBerg",
   "indexed": 2827,
-  "kept": 871,
+  "kept": 1524,
   "byKind": {
-    "recommendation": 764,
-    "protocol": 48,
+    "recommendation": 1409,
+    "protocol": 56,
     "recipe": 59
   },
   "dropped": {
-    "no-recipe-protocol-or-recommendation": 1934,
+    "no-recipe-protocol-or-recommendation": 1277,
     "too-little-text": 14
   },
-  "conditions": 56,
+  "conditions": 57,
   "cardsWithUkrainianLetters": 0,
-  "titlesStillMostlyLatin": 0,
-  "duplicatesRemoved": 8,
+  "titlesStillMostlyLatin": 1,
+  "duplicatesRemoved": 12,
   "duplicates": [
+    {
+      "dropped": "CcnmBb5Pt7I",
+      "kept": "bHRQbxJJKHw",
+      "reason": "same-title"
+    },
     {
       "dropped": "jfl8FlAUZ_M",
       "kept": "kfAgJT6BV00",
+      "reason": "same-title"
+    },
+    {
+      "dropped": "WRwHp_Ol7q8",
+      "kept": "kob_uQG8KO0",
+      "reason": "same-title"
+    },
+    {
+      "dropped": "MnAh37YBvJA",
+      "kept": "Xwk3nRQPwT0",
       "reason": "same-title"
     },
     {
@@ -49,6 +64,11 @@
     {
       "dropped": "1K2PVJMlJa4",
       "kept": "PsckU1d2X8Q",
+      "reason": "same-title"
+    },
+    {
+      "dropped": "rcBAx1YroRY",
+      "kept": "51c9U4wIG8E",
       "reason": "same-title"
     },
     {

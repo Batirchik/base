@@ -132,6 +132,13 @@
     ]
   },
   {
+    "id": "hemorrhoids",
+    "nameRu": "Геморрой",
+    "bodyParts": [
+      "gut"
+    ]
+  },
+  {
     "id": "hyperthyroid",
     "nameRu": "Гипертиреоз",
     "bodyParts": [

@@ -77,6 +77,22 @@ def main() -> None:
     teaser = extract.analyze(video(TEASER, "Хлеб за 30 минут", "teaser"))
     assert not teaser["keep"], teaser
 
+    hemorrhoids = extract.analyze(
+        video(
+            "Поговорим про геморрой и про лучшее натуральное средство от геморроя.\n"
+            "Поговорим про лучшее природное средство от геморроя. Это корень коллинсонии. "
+            "Геморрой - одно из явных показаний для назначения корня коллинсонии.\n"
+            "Корень коллинсонии полезен не только при геморрое, но и снимает спазмы.\n"
+            "❗️Этот видеоматериал представлен исключительно в информационных целях.",
+            "The best natural remedy for hemorrhoids",
+            "6xQBGLcFVHU",
+        )
+    )
+    assert hemorrhoids["keep"], hemorrhoids["reason"]
+    assert "hemorrhoids" in hemorrhoids["conditions"], hemorrhoids["conditions"]
+    assert "gut" in hemorrhoids["bodyParts"], hemorrhoids["bodyParts"]
+    assert any("коллинсон" in item for item in hemorrhoids["supplements"])
+
     fast = extract.analyze(video(FAST, "Как 5 дней голодания влияют на организм", "fast"))
     assert fast["keep"] and fast["kind"] == "protocol", fast
     assert "fasting" in fast["conditions"]
